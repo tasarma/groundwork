@@ -1,4 +1,6 @@
-# product-planning
+# groundwork
+
+Lay the groundwork before you build: a skeptical PM for Claude Code.
 
 A Claude Code plugin that acts as a skeptical project manager. It takes a product idea through a planning workflow you can reuse in any project:
 
@@ -6,22 +8,22 @@ A Claude Code plugin that acts as a skeptical project manager. It takes a produc
 existing docs? → skeptical discovery → Core Idea (hard gate) → save / sync choice → Now/Next/Later roadmap → epics → user stories (Given/When/Then) → GitHub Issues / Jira
 ```
 
-Start every session with **`/product-planning:pm`**. The discovery part is adapted from the [superpowers](https://github.com/obra/superpowers) `brainstorming` skill (MIT, Jesse Vincent): one question at a time, play back as you go, lay out the approaches, a builder check, and a hard gate before anything gets planned.
+Start every session with **`/groundwork:pm`**. The discovery part is adapted from the [superpowers](https://github.com/obra/superpowers) `brainstorming` skill (MIT, Jesse Vincent): one question at a time, play back as you go, lay out the approaches, a builder check, and a hard gate before anything gets planned.
 
 The skills are generic. Everything specific to a project (product, personas, constraints, prioritization framework, file paths, tracker) lives in that project's **`docs/pm/workflow.yaml`**, which `/pm` writes for you.
 
 | Skill | What it does |
 |---|---|
-| `/product-planning:pm` | **Entry point.** Checks for existing docs (offers update / modify, continue / iterate, or start fresh), interviews you, pushes back, locks the Core Idea after your explicit approval, asks where to save and sync, writes `docs/pm/workflow.yaml` and `docs/pm/core-idea.md` |
-| `/product-planning:roadmap` | Places every Core Idea feature in Now / Next / Later / Not doing, with a rationale for each horizon → `docs/pm/roadmap.md` |
-| `/product-planning:backlog` | One file per epic for the Now and Next items, scored with your framework → `docs/pm/epics/`, plus the generated index `docs/pm/backlog.md` |
-| `/product-planning:stories` | Vertical-slice stories (about one PR each) with Given/When/Then acceptance criteria and a coverage table → `docs/pm/stories/` |
-| `/product-planning:sync` | One-way sync of **approved** epics and stories to GitHub Issues or Jira |
-| `/product-planning:style-check` | Checks docs against the writing style and glossary, and fixes them after you say yes |
+| `/groundwork:pm` | **Entry point.** Checks for existing docs (offers update / modify, continue / iterate, or start fresh), interviews you, pushes back, locks the Core Idea after your explicit approval, asks where to save and sync, writes `docs/pm/workflow.yaml` and `docs/pm/core-idea.md` |
+| `/groundwork:roadmap` | Places every Core Idea feature in Now / Next / Later / Not doing, with a rationale for each horizon → `docs/pm/roadmap.md` |
+| `/groundwork:backlog` | One file per epic for the Now and Next items, scored with your framework → `docs/pm/epics/`, plus the generated index `docs/pm/backlog.md` |
+| `/groundwork:stories` | Vertical-slice stories (about one PR each) with Given/When/Then acceptance criteria and a coverage table → `docs/pm/stories/` |
+| `/groundwork:sync` | One-way sync of **approved** epics and stories to GitHub Issues or Jira |
+| `/groundwork:style-check` | Checks docs against the writing style and glossary, and fixes them after you say yes |
 
-## The PM session (`/product-planning:pm`)
+## The PM session (`/groundwork:pm`)
 0. **Existing docs, always first.** If `docs/pm/` has docs, you get a summary of their state and three choices:
-   1. **Update / modify**: a few targeted changes (one story's acceptance criteria, an estimate, a title, moving a feature between horizons). No interview. You see the change before it's written, ids and `tracker_id` stay as they are, and the backlog index is regenerated. A changed approved item goes back to `review` only after your yes. Shortcut: `/product-planning:pm update <what to change>`.
+   1. **Update / modify**: a few targeted changes (one story's acceptance criteria, an estimate, a title, moving a feature between horizons). No interview. You see the change before it's written, ids and `tracker_id` stay as they are, and the backlog index is regenerated. A changed approved item goes back to `review` only after your yes. Shortcut: `/groundwork:pm update <what to change>`.
    2. **Continue / iterate**: bigger changes through the stages (refine the Core Idea, which goes back through the gate; reprioritize; add epics or stories; re-sync).
    3. **Start fresh**: you choose to **archive** (moved to `docs/pm/history/<date>/`, ids stay reserved) or **overwrite**.
 1. **Skeptical discovery.** One question at a time. It challenges vague requirements, flags feasibility risks and external dependencies, pushes back on scope creep, and recommends rejecting or pausing an idea with no clear core value, offering a narrower MVP when it can. It pushes back once, with evidence. Then you decide, and the decision log records it.
@@ -37,29 +39,29 @@ The skills are generic. Everything specific to a project (product, personas, con
 
 In Claude Code:
 ```
-/plugin marketplace add <owner>/<repo>          # the GitHub repo that holds this plugin
-/plugin install product-planning@product-planning-marketplace
+/plugin marketplace add tasarma/groundwork
+/plugin install groundwork@groundwork-marketplace
 ```
-Or from a shell: `claude plugin marketplace add <owner>/<repo>` followed by `claude plugin install product-planning@product-planning-marketplace`.
+Or from a shell: `claude plugin marketplace add tasarma/groundwork` followed by `claude plugin install groundwork@groundwork-marketplace`.
 
 For local development, run `claude --plugin-dir /path/to/this/repo`, or `/plugin marketplace add /path/to/this/repo`.
 
 ## Update
 ```
-/plugin marketplace update product-planning-marketplace
+/plugin marketplace update groundwork-marketplace
 ```
 Then reinstall or update the plugin from `/plugin`. Installed copies are pinned to the `version` in `.claude-plugin/plugin.json`, so **bump `version` whenever you publish changes**.
 
 ## Start a new project
-1. Open Claude Code in the project and run `/product-planning:pm`. After you approve the Core Idea and pick a destination, it writes and validates `docs/pm/workflow.yaml`. An annotated example of every field is in [`workflow.example.yaml`](workflow.example.yaml). The schema is [`schemas/workflow.schema.json`](schemas/workflow.schema.json).
+1. Open Claude Code in the project and run `/groundwork:pm`. After you approve the Core Idea and pick a destination, it writes and validates `docs/pm/workflow.yaml`. An annotated example of every field is in [`workflow.example.yaml`](workflow.example.yaml). The schema is [`schemas/workflow.schema.json`](schemas/workflow.schema.json).
 2. For GitHub or Jira, set up the tracker's MCP server with the command `/pm` prints.
 3. Work through the stages in order (see below). Each stage hands off to the next one.
-4. Run `/product-planning:sync --dry-run` to preview, then `/product-planning:sync` to push.
+4. Run `/groundwork:sync --dry-run` to preview, then `/groundwork:sync` to push.
 
 You can validate the config at any time with:
 `python3 <plugin>/scripts/pp.py validate docs/pm/workflow.yaml`
 
-> **Breaking change in 0.5.0.** The config moved from `product/workflow.yaml` (`schema_version: 1`) to `docs/pm/workflow.yaml` (`schema_version: 2`), and `/init` and `/brainstorm` were replaced by `/pm`. The old `product/` layout isn't read.
+> **Breaking change in 0.5.0.** The config moved from `product/workflow.yaml` (`schema_version: 1`) to `docs/pm/workflow.yaml` (`schema_version: 2`), `/init` and `/brainstorm` were replaced by `/pm`, and the plugin was renamed from `product-planning` to `groundwork`: uninstall `product-planning@product-planning-marketplace` and install `groundwork@groundwork-marketplace`. The old `product/` layout isn't read.
 
 ## Files in `docs/pm/`
 ```
@@ -135,8 +137,8 @@ Skills write each term exactly as shown. `/style-check` reports every word from 
 
 ### Check and fix docs
 ```
-/product-planning:style-check                      # core idea, roadmap, epics, stories
-/product-planning:style-check docs/pm/stories/US-003-share-link.md
+/groundwork:style-check                      # core idea, roadmap, epics, stories
+/groundwork:style-check docs/pm/stories/US-003-share-link.md
 ```
 The report gives one table per file: long sentences (with line and word count), long paragraphs, passive voice, glossary conflicts, and inconsistent terms. Then it asks whether to fix them, and edits only after you reply **yes**. It confirms that code blocks, frontmatter and quoted text did not change, and shows a summary of the changes.
 
@@ -153,7 +155,7 @@ The plugin ships a `PreToolUse` hook ([`hooks/hooks.json`](hooks/hooks.json)). I
 - **Turn it off.** Set `writing_style: none` and remove the glossary, or turn off the plugin's hooks in `/hooks`.
 
 ### Chat replies (optional)
-The plugin ships an output style for chat replies. Claude Code lists it as `product-planning:ste`. Turn it on with `/output-style product-planning:ste`, or select it in `/config` → Output style. Turn it off with `/output-style default`. Output styles can't read plugin files, so `output-styles/ste.md` has its own short copy of the STE rules. If you change `references/writing-styles/ste.md`, change that file too.
+The plugin ships an output style for chat replies. Claude Code lists it as `groundwork:ste`. Turn it on with `/output-style groundwork:ste`, or select it in `/config` → Output style. Turn it off with `/output-style default`. Output styles can't read plugin files, so `output-styles/ste.md` has its own short copy of the STE rules. If you change `references/writing-styles/ste.md`, change that file too.
 
 ### Limitations
 - **This is STE-style, not ASD-STE100 compliance.** The official ASD-STE100 specification has a controlled dictionary of approved words and meanings. This plugin doesn't include it, and doesn't check words against it.

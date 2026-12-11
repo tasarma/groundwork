@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/product-planning/schemas/workflow.schema.json",
-  "title": "product-planning workflow.yaml",
-  "description": "Per-project configuration for the product-planning plugin. Must not contain secrets; tracker auth comes from MCP servers.",
+  "$id": "https://github.com/tasarma/groundwork/schemas/workflow.schema.json",
+  "title": "groundwork workflow.yaml",
+  "description": "Per-project configuration for the groundwork plugin. Must not contain secrets; tracker auth comes from MCP servers.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "product", "tracker"],

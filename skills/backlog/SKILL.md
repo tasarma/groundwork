@@ -1,17 +1,17 @@
 ---
 name: backlog
-description: Turn the Now and Next items of the roadmap into prioritized epic files (one per epic, scored with the project's prioritization framework) and generate the backlog index docs/pm/backlog.md. Third stage of the product-planning workflow.
+description: Turn the Now and Next items of the roadmap into prioritized epic files (one per epic, scored with the project's prioritization framework) and generate the backlog index docs/pm/backlog.md. Third stage of the groundwork workflow.
 disable-model-invocation: true
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py validate *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py backlog-index *) Bash(mkdir -p docs/pm*)
 ---
 
 # Backlog: epics
 
-Turn each Now and Next item on the roadmap into an epic file. Each epic is a cohesive user outcome that `/product-planning:stories` can split into atomic stories. Then generate `docs/pm/backlog.md`, the index that lists the epics in priority order with their stories.
+Turn each Now and Next item on the roadmap into an epic file. Each epic is a cohesive user outcome that `/groundwork:stories` can split into atomic stories. Then generate `docs/pm/backlog.md`, the index that lists the epics in priority order with their stories.
 
 ## Inputs
-- `docs/pm/workflow.yaml`: `prioritization`, `estimation`, `ids.epic_prefix`, `definition_of_ready`, `definition_of_done`, `paths.core_idea`, `paths.roadmap`, `paths.epics`, `paths.archive`, `paths.history`, `templates.epic`. If the file is missing or invalid, stop and point the user to `/product-planning:pm`.
-- The roadmap at `paths.roadmap`. If it's missing, stop and suggest `/product-planning:roadmap`.
+- `docs/pm/workflow.yaml`: `prioritization`, `estimation`, `ids.epic_prefix`, `definition_of_ready`, `definition_of_done`, `paths.core_idea`, `paths.roadmap`, `paths.epics`, `paths.archive`, `paths.history`, `templates.epic`. If the file is missing or invalid, stop and point the user to `/groundwork:pm`.
+- The roadmap at `paths.roadmap`. If it's missing, stop and suggest `/groundwork:roadmap`.
 - The Core Idea at `paths.core_idea`, for the feature definitions and non-goals.
 - The epics that already exist in `paths.epics`.
 - Template: `templates.epic` if set, otherwise `${CLAUDE_PLUGIN_ROOT}/templates/epic.md`.
@@ -40,4 +40,4 @@ Turn each Now and Next item on the roadmap into an epic file. Each epic is a coh
 6. **Write** the epic files from the template. Leave the `## Stories` table empty: `/stories` fills it.
 7. **Validate** with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan .`. Fix the errors and run it again.
 8. **Index.** Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py backlog-index .`.
-9. **Hand off.** Summarize the epics in priority order. Next step: `/product-planning:stories <EPIC-ID>`, one epic at a time, starting with the highest-priority Now epic.
+9. **Hand off.** Summarize the epics in priority order. Next step: `/groundwork:stories <EPIC-ID>`, one epic at a time, starting with the highest-priority Now epic.

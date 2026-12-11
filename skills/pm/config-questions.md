@@ -1,6 +1,6 @@
 # Stage 3: config questions and mapping
 
-`/product-planning:pm` writes `docs/pm/workflow.yaml` in Stage 3, after the Core Idea is approved.
+`/groundwork:pm` writes `docs/pm/workflow.yaml` in Stage 3, after the Core Idea is approved.
 Schema: `${CLAUDE_PLUGIN_ROOT}/schemas/workflow.schema.json`. Annotated example: `${CLAUDE_PLUGIN_ROOT}/workflow.example.yaml`.
 
 **R** means required: never invent a value. If the conversation already answered it, use that answer and don't ask again. *default* means you can propose the default and use it if the user accepts it or doesn't care. Say which defaults you used.
@@ -17,9 +17,9 @@ Schema: `${CLAUDE_PLUGIN_ROOT}/schemas/workflow.schema.json`. Annotated example:
 ## Asked later, by the stage that needs it
 | Field | Asked by |
 |---|---|
-| `prioritization` | `/product-planning:roadmap`: `RICE`, `MoSCoW`, `WSJF`, `value-effort` |
-| `estimation.unit`, `estimation.scale` | `/product-planning:backlog`, *default* `story_points` with `[1,2,3,5,8,13]`; `[XS,S,M,L,XL]` for t-shirt |
-| `definition_of_ready[]`, `definition_of_done[]` | `/product-planning:backlog`. Offer the lists from `workflow.example.yaml` |
+| `prioritization` | `/groundwork:roadmap`: `RICE`, `MoSCoW`, `WSJF`, `value-effort` |
+| `estimation.unit`, `estimation.scale` | `/groundwork:backlog`, *default* `story_points` with `[1,2,3,5,8,13]`; `[XS,S,M,L,XL]` for t-shirt |
+| `definition_of_ready[]`, `definition_of_done[]` | `/groundwork:backlog`. Offer the lists from `workflow.example.yaml` |
 
 Leave these out of the file until then. Don't write `paths.*`, `ids.*` or `templates.*` unless the user asks for other locations, prefixes or templates: the defaults are `docs/pm/...`, `EPIC`, `US`.
 

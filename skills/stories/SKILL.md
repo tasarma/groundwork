@@ -1,6 +1,6 @@
 ---
 name: stories
-description: Break one epic into small vertical-slice user stories with Given/When/Then acceptance criteria, each about one PR. Checks that the stories cover the epic's scope with no gaps, no overlap and nothing extra, and makes traceability visible in the files. Fourth stage of the product-planning workflow.
+description: Break one epic into small vertical-slice user stories with Given/When/Then acceptance criteria, each about one PR. Checks that the stories cover the epic's scope with no gaps, no overlap and nothing extra, and makes traceability visible in the files. Fourth stage of the groundwork workflow.
 argument-hint: "[epic id]"
 disable-model-invocation: true
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py backlog-index *)
@@ -11,7 +11,7 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan *) Bash(pyt
 Split one epic into user stories. Each story is a vertical slice that a developer can build, and a reviewer can review, in about one PR. Together, the stories cover the epic's In-scope list completely, and they add nothing outside it.
 
 ## Inputs
-- `docs/pm/workflow.yaml`: `users`, `constraints`, `estimation`, `ids.story_prefix`, `definition_of_ready`, `paths.core_idea`, `paths.epics`, `paths.stories`, `paths.archive`, `paths.history`, `templates.story`. If the file is missing, stop and point the user to `/product-planning:pm`.
+- `docs/pm/workflow.yaml`: `users`, `constraints`, `estimation`, `ids.story_prefix`, `definition_of_ready`, `paths.core_idea`, `paths.epics`, `paths.stories`, `paths.archive`, `paths.history`, `templates.story`. If the file is missing, stop and point the user to `/groundwork:pm`.
 - `$ARGUMENTS`: an epic id such as `EPIC-001`. If it's missing, list the epics in `paths.epics` and ask which one.
 - The epic file, and the Core Idea at `paths.core_idea` for the definitions of the features that the epic traces to.
 - The stories that already exist for this epic.
@@ -38,7 +38,7 @@ Split one epic into user stories. Each story is a vertical slice that a develope
 - **Ids:** use the next free `<ids.story_prefix>-NNN`. Check `paths.stories`, `paths.archive` and `paths.history`.
 
 ## Steps
-1. **Load.** Read the config, the epic, the Core Idea, and the epic's existing stories. Stop and send the user to `/product-planning:backlog` if one of these is true:
+1. **Load.** Read the config, the epic, the Core Idea, and the epic's existing stories. Stop and send the user to `/groundwork:backlog` if one of these is true:
    - The epic has no `**Traces to:**` line with Core Idea feature ids.
    - The epic has no In-scope list.
 2. **Map the workflow.** List the steps that the user takes through the epic, in order. This list is the backbone of the stories.
@@ -54,7 +54,7 @@ Split one epic into user stories. Each story is a vertical slice that a develope
 9. **Check readiness.** For each story, check `definition_of_ready`. Suggest `status: approved` only when every item passes. Never change the status without the user's approval.
 10. **Validate.** Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan .`. Fix the errors and run it again.
 11. **Index.** Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py backlog-index .`.
-12. **Hand off.** Summarize the stories and the coverage. Next step: the next epic (`/product-planning:stories <EPIC-ID>`), or, when `tracker.type` is not `none`, `/product-planning:sync --dry-run`.
+12. **Hand off.** Summarize the stories and the coverage. Next step: the next epic (`/groundwork:stories <EPIC-ID>`), or, when `tracker.type` is not `none`, `/groundwork:sync --dry-run`.
 
 ## Coverage across the whole product
 This skill checks coverage for one epic. The full chain is: Core Idea feature `F#` → roadmap → epic → story. A feature in Later or Not doing has no epic yet, so it has no stories yet. The Core Idea is covered for a horizon when every Now and Next epic is covered.

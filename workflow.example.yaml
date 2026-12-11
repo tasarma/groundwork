@@ -1,5 +1,5 @@
-# docs/pm/workflow.yaml — per-project config for the product-planning plugin.
-# /product-planning:pm writes it after you approve the Core Idea and pick where to save/sync.
+# docs/pm/workflow.yaml — per-project config for the groundwork plugin.
+# /groundwork:pm writes it after you approve the Core Idea and pick where to save/sync.
 # Schema: schemas/workflow.schema.json (in the plugin).
 # Validate: python3 <plugin>/scripts/pp.py validate docs/pm/workflow.yaml
 #
@@ -31,7 +31,7 @@ constraints:
     description: Personal data must stay in the EU region.
 
 # Prioritization framework used by the roadmap and backlog stages: RICE | MoSCoW | WSJF | value-effort
-# Optional: /product-planning:roadmap asks for it the first time and saves it here.
+# Optional: /groundwork:roadmap asks for it the first time and saves it here.
 prioritization: RICE
 
 # How stories are estimated. `estimate` in story frontmatter is checked against `scale`.
@@ -80,8 +80,8 @@ definition_of_done:
   - Acceptance criteria verified
   - Docs updated
 
-# Where /product-planning:sync pushes approved epics and stories. type: github | jira | none
-# Set by /product-planning:pm Stage 3: local only = none, local + GitHub = github, local + Jira = jira.
+# Where /groundwork:sync pushes approved epics and stories. type: github | jira | none
+# Set by /groundwork:pm Stage 3: local only = none, local + GitHub = github, local + Jira = jira.
 tracker:
   type: github
   github:

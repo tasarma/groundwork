@@ -1,6 +1,6 @@
 ---
 name: roadmap
-description: Build or update the Now/Next/Later roadmap (docs/pm/roadmap.md) from the approved Core Idea, with a rationale for each horizon, using the project's prioritization framework. Second stage of the product-planning workflow, after /product-planning:pm.
+description: Build or update the Now/Next/Later roadmap (docs/pm/roadmap.md) from the approved Core Idea, with a rationale for each horizon, using the project's prioritization framework. Second stage of the groundwork workflow, after /groundwork:pm.
 disable-model-invocation: true
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py validate *)
 ---
@@ -10,8 +10,8 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py validate *)
 Place every feature of the approved Core Idea on a Now/Next/Later roadmap, with the reason for each placement. The roadmap decides *when*. The Core Idea decides *what*.
 
 ## Inputs
-- `docs/pm/workflow.yaml`: `product`, `users`, `constraints`, `prioritization`, `paths.core_idea`, `paths.roadmap`, `templates.roadmap`. If the file is missing or invalid, stop and point the user to `/product-planning:pm`.
-- The Core Idea at `paths.core_idea`. If it's missing, or its `status` isn't `approved`, stop: the Core Idea gate comes first (`/product-planning:pm`). If its verdict is `paused` or `rejected`, stop and say why.
+- `docs/pm/workflow.yaml`: `product`, `users`, `constraints`, `prioritization`, `paths.core_idea`, `paths.roadmap`, `templates.roadmap`. If the file is missing or invalid, stop and point the user to `/groundwork:pm`.
+- The Core Idea at `paths.core_idea`. If it's missing, or its `status` isn't `approved`, stop: the Core Idea gate comes first (`/groundwork:pm`). If its verdict is `paused` or `rejected`, stop and say why.
 - The existing roadmap at `paths.roadmap`, if there is one.
 - Template: `templates.roadmap` if set, otherwise `${CLAUDE_PLUGIN_ROOT}/templates/roadmap.md`.
 - Writing style: before you write any prose, follow `${CLAUDE_PLUGIN_ROOT}/references/apply-writing-style.md`. Don't copy the rules here.
@@ -36,7 +36,7 @@ Place every feature of the approved Core Idea on a Now/Next/Later roadmap, with 
 6. **Check.** Every active feature is placed once. Now delivers the core value on its own. Nothing contradicts a non-goal. Every constraint is considered.
 7. **Show** the roadmap in chat (the three horizon tables, Not doing and Coverage). For an update, show only what moves and why. Ask for changes, and for approval.
 8. **Write** from the template. Set `status: approved` only when the user approved it in step 7. Otherwise keep `draft`.
-9. **Hand off.** Summarize what is in Now. Next step: `/product-planning:backlog`, which turns Now and Next into epics.
+9. **Hand off.** Summarize what is in Now. Next step: `/groundwork:backlog`, which turns Now and Next into epics.
 
 ## Updates
 When features move between horizons, also update `horizon` in the epic files that trace to them, after the user's yes. Never delete an epic because its feature moved to Later or Not doing: tell the user which epics are affected and let them decide.

@@ -4,8 +4,8 @@ title: Short outcome-oriented title
 status: draft             # draft | review | approved — only approved is synced
 priority: null            # value in the project's prioritization framework
 horizon: now              # now | next | later — where it sits on the roadmap
-tracker_id: null          # written by /product-planning:sync — do not edit by hand
-tracker_url: null         # written by /product-planning:sync — do not edit by hand
+tracker_id: null          # written by /groundwork:sync — do not edit by hand
+tracker_url: null         # written by /groundwork:sync — do not edit by hand
 ---
 
 ## Problem
@@ -36,7 +36,7 @@ tracker_url: null         # written by /product-planning:sync — do not edit by
 
 ## Stories
 
-<!-- Filled by /product-planning:stories. Each In-scope item has one row. An empty Stories cell is a gap. -->
+<!-- Filled by /groundwork:stories. Each In-scope item has one row. An empty Stories cell is a gap. -->
 
 | In-scope item | Stories |
 |---|---|

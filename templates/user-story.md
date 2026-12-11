@@ -5,8 +5,8 @@ epic: EPIC-000            # id of the parent epic in paths.epics
 status: draft             # draft | review | approved — only approved is synced
 priority: null            # value in the project's prioritization framework (e.g. RICE score, Must/Should, WSJF)
 estimate: null            # must be in estimation.scale (unless estimation.unit is none)
-tracker_id: null          # written by /product-planning:sync — do not edit by hand
-tracker_url: null         # written by /product-planning:sync — do not edit by hand
+tracker_id: null          # written by /groundwork:sync — do not edit by hand
+tracker_url: null         # written by /groundwork:sync — do not edit by hand
 ---
 
 ## Story

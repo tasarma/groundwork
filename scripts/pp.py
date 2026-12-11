@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""product-planning helper. Deterministic, offline. Never talks to a tracker.
+"""groundwork helper. Deterministic, offline. Never talks to a tracker.
 
 Usage:
   pp.py validate <workflow.yaml>
@@ -35,7 +35,7 @@ SCHEMA_PATH = PLUGIN_ROOT / "schemas" / "workflow.schema.json"
 CONFIG_REL = Path("docs") / "pm" / "workflow.yaml"
 GLOSSARY_DEFAULT = "docs/pm/glossary.md"
 STATUSES = ("draft", "review", "approved")
-FOOTER = ("<sub>Synced one-way from `{file}` by product-planning. "
+FOOTER = ("<sub>Synced one-way from `{file}` by groundwork. "
           "Edit the file, not this issue: tracker-side edits are overwritten on the next sync.</sub>")
 
 # --------------------------------------------------------------------------- #
@@ -145,7 +145,7 @@ def validate_config(cfg) -> list[str]:
 
 def load_config(path: Path) -> tuple[dict | None, list[str]]:
     if not path.is_file():
-        return None, [f"{path}: file not found. Run /product-planning:pm first."]
+        return None, [f"{path}: file not found. Run /groundwork:pm first."]
     try:
         cfg = yaml.safe_load(path.read_text())
     except yaml.YAMLError as e:
@@ -154,7 +154,7 @@ def load_config(path: Path) -> tuple[dict | None, list[str]]:
         return None, [f"{path}: top level must be a mapping"]
     if cfg.get("schema_version") == 1:
         return None, [f"{path}: schema_version 1 (product/ layout) is no longer supported. "
-                      "Start again with /product-planning:pm, which writes docs/pm/workflow.yaml (schema_version: 2)."]
+                      "Start again with /groundwork:pm, which writes docs/pm/workflow.yaml (schema_version: 2)."]
     errors = validate_config(cfg)
     return (None, errors) if errors else (with_defaults(cfg), [])
 
@@ -390,7 +390,7 @@ def _payload(it: dict, cfg: dict, tracker: str, rel: str) -> dict:
     parent_line = ""
     if it["kind"] == "story" and it.get("parent_epic"):
         parent_line = f"Parent epic: {it['parent_epic']} ({{{{parent_ref}}}})"
-    footer = FOOTER.format(file=rel) if gh else f"Synced one-way from {rel} by product-planning. Edit the file, not this issue."
+    footer = FOOTER.format(file=rel) if gh else f"Synced one-way from {rel} by groundwork. Edit the file, not this issue."
     title = f"[{it['id']}] {it['title']}"
 
     if gh:
@@ -534,7 +534,7 @@ def archive(root: Path, files: list[str]) -> int:
         with gi.open("a") as fh:
             if lines and lines[-1].strip():
                 fh.write("\n")
-            fh.write(f"# product-planning: synced stories (local only)\n{entry}\n")
+            fh.write(f"# groundwork: synced stories (local only)\n{entry}\n")
         print(f"ADDED `{entry}` to {gi.relative_to(root)}")
     else:
         print(f"OK `{entry}` already in .gitignore")
@@ -623,7 +623,7 @@ def backlog_index(root: Path) -> int:
                   f"Priority: {_cell(fm.get('priority'))} · Tracker: {tracker(fm)}", ""]
         sts = sorted(by_epic.get(eid, []), key=lambda s: str(s[1]["id"]))
         if not sts:
-            lines += ["No stories yet. Run `/product-planning:stories " + eid + "`.", ""]
+            lines += ["No stories yet. Run `/groundwork:stories " + eid + "`.", ""]
             continue
         lines += ["| Story | Title | Status | Estimate | AC | Tracker |", "|---|---|---|---|---|---|"]
         for sf, sfm, sbody in sts:

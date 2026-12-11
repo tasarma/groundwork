@@ -1,6 +1,6 @@
 {
-  "name": "product-planning",
-  "displayName": "Product Planning",
+  "name": "groundwork",
+  "displayName": "Groundwork",
   "version": "0.5.0",
   "description": "Generic SDLC planning workflow: skeptical PM discovery with a Core Idea gate (adapted from superpowers brainstorming), Now/Next/Later roadmap, prioritized epics, user stories with acceptance criteria, and one-way sync to GitHub Issues or Jira. Project specifics live in docs/pm/workflow.yaml.",
   "author": { "name": "tasarma" },
