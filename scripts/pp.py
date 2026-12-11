@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""product-planning helper. Deterministic, offline. Never talks to a tracker.
+"""groundwork helper. Deterministic, offline. Never talks to a tracker.
 
 Usage:
   pp.py validate <workflow.yaml>
   pp.py plan <project-root> [--json]
   pp.py set-tracker <file> <tracker_id> <tracker_url>
   pp.py archive <project-root> <story-file>...
-  pp.py style-check [<file-or-folder>...] [--config product/workflow.yaml] [--json] [--protected]
+  pp.py backlog-index <project-root>      (regenerates paths.backlog, e.g. docs/pm/backlog.md)
+  pp.py history <project-root>            (moves current plan docs to paths.history/YYYY-MM-DD/)
+  pp.py style-check [<file-or-folder>...] [--config docs/pm/workflow.yaml] [--json] [--protected]
   pp.py hook-style-check            (PreToolUse hook: reads hook JSON on stdin)
 
 Requires python3 + PyYAML. Uses the `jsonschema` package for validation if
@@ -30,9 +32,10 @@ except ImportError:  # pragma: no cover
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = PLUGIN_ROOT / "schemas" / "workflow.schema.json"
-CONFIG_REL = Path("product") / "workflow.yaml"
+CONFIG_REL = Path("docs") / "pm" / "workflow.yaml"
+GLOSSARY_DEFAULT = "docs/pm/glossary.md"
 STATUSES = ("draft", "review", "approved")
-FOOTER = ("<sub>Synced one-way from `{file}` by product-planning. "
+FOOTER = ("<sub>Synced one-way from `{file}` by groundwork. "
           "Edit the file, not this issue: tracker-side edits are overwritten on the next sync.</sub>")
 
 # --------------------------------------------------------------------------- #
@@ -142,13 +145,16 @@ def validate_config(cfg) -> list[str]:
 
 def load_config(path: Path) -> tuple[dict | None, list[str]]:
     if not path.is_file():
-        return None, [f"{path}: file not found. Run /product-planning:init first."]
+        return None, [f"{path}: file not found. Run /groundwork:pm first."]
     try:
         cfg = yaml.safe_load(path.read_text())
     except yaml.YAMLError as e:
         return None, [f"{path}: invalid YAML: {e}"]
     if not isinstance(cfg, dict):
         return None, [f"{path}: top level must be a mapping"]
+    if cfg.get("schema_version") == 1:
+        return None, [f"{path}: schema_version 1 (product/ layout) is no longer supported. "
+                      "Start again with /groundwork:pm, which writes docs/pm/workflow.yaml (schema_version: 2)."]
     errors = validate_config(cfg)
     return (None, errors) if errors else (with_defaults(cfg), [])
 
@@ -293,7 +299,7 @@ def build_plan(root: Path) -> dict:
                 it["errors"].append(f"status `{fm['status']}` must be one of {', '.join(STATUSES)}")
             items.append(it)
 
-    load("epic", root / p["backlog"], epic_pfx)
+    load("epic", root / p["epics"], epic_pfx)
     load("story", root / p["stories"], story_pfx)
 
     archived: dict[str, str] = {}
@@ -301,6 +307,7 @@ def build_plan(root: Path) -> dict:
         fm, _, _ = read_item(f)
         if fm and fm.get("id") and fm.get("tracker_id"):
             archived[str(fm["id"])] = f"{fm['tracker_id']} ({f.relative_to(root).as_posix()})"
+    retired = _history_ids(root, p)
 
     epics = {str(i["fm"].get("id")): i for i in items if i["kind"] == "epic"}
     tid_re = {"github": r"\d+", "jira": rf"{re.escape(cfg['tracker'].get('jira', {}).get('project_key', ''))}-\d+",
@@ -329,7 +336,7 @@ def build_plan(root: Path) -> dict:
             parent = epics.get(str(fm.get("epic")))
             it["parent_epic"] = str(fm.get("epic") or "") or None
             if fm.get("epic") and not parent:
-                it["errors"].append(f"epic `{fm['epic']}` not found in {p['backlog']}")
+                it["errors"].append(f"epic `{fm['epic']}` not found in {p['epics']}")
             elif parent and it["status"] == "approved" and not parent["fm"].get("tracker_id") \
                     and parent["fm"].get("status") != "approved":
                 it["errors"].append(f"parent epic `{parent['fm'].get('id')}` is not approved and not synced")
@@ -338,6 +345,8 @@ def build_plan(root: Path) -> dict:
         if it["id"] in archived and not it["tracker_id"]:
             it["errors"].append(f"id `{it['id']}` was already synced and archived as {archived[it['id']]}; "
                                 "use a new id or restore the archived file")
+        elif it["id"] in retired:
+            it["errors"].append(f"id `{it['id']}` belongs to an earlier plan ({retired[it['id']]}); use a new id")
 
         if it["status"] != "approved":
             it["action"], it["reason"] = "skip", f"status: {it['status'] or 'missing'}"
@@ -381,7 +390,7 @@ def _payload(it: dict, cfg: dict, tracker: str, rel: str) -> dict:
     parent_line = ""
     if it["kind"] == "story" and it.get("parent_epic"):
         parent_line = f"Parent epic: {it['parent_epic']} ({{{{parent_ref}}}})"
-    footer = FOOTER.format(file=rel) if gh else f"Synced one-way from {rel} by product-planning. Edit the file, not this issue."
+    footer = FOOTER.format(file=rel) if gh else f"Synced one-way from {rel} by groundwork. Edit the file, not this issue."
     title = f"[{it['id']}] {it['title']}"
 
     if gh:
@@ -525,7 +534,7 @@ def archive(root: Path, files: list[str]) -> int:
         with gi.open("a") as fh:
             if lines and lines[-1].strip():
                 fh.write("\n")
-            fh.write(f"# product-planning: synced stories (local only)\n{entry}\n")
+            fh.write(f"# groundwork: synced stories (local only)\n{entry}\n")
         print(f"ADDED `{entry}` to {gi.relative_to(root)}")
     else:
         print(f"OK `{entry}` already in .gitignore")
@@ -533,10 +542,141 @@ def archive(root: Path, files: list[str]) -> int:
 
 
 # --------------------------------------------------------------------------- #
+# Backlog index and history
+# --------------------------------------------------------------------------- #
+INDEX_HEADER = ("<!-- Generated by `pp.py backlog-index`. Do not edit: change the epic and story files, "
+                "then run the command again. -->")
+
+
+def _history_ids(root: Path, p: dict) -> dict[str, str]:
+    """Ids used by earlier plans in paths.history. They are never reused."""
+    out: dict[str, str] = {}
+    for f in _scan(root / p["history"]):
+        fm, _, _ = read_item(f)
+        if fm and fm.get("id"):
+            out.setdefault(str(fm["id"]), f.relative_to(root).as_posix())
+    return out
+
+
+def _prio_key(v):
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return (0, -v, "")
+    order = {"must": 0, "should": 1, "could": 2, "won't": 3, "wont": 3}
+    if isinstance(v, str) and v.strip().lower() in order:
+        return (1, order[v.strip().lower()], "")
+    return (2, 0, str(v or ""))
+
+
+def backlog_index(root: Path) -> int:
+    cfg, errors = load_config(root / CONFIG_REL)
+    if errors:
+        print("\n".join(errors))
+        return 1
+    p = cfg["paths"]
+    out_path = root / p["backlog"]
+    if out_path.is_file() and INDEX_HEADER not in out_path.read_text():
+        print(f"ERROR {p['backlog']} exists and was not generated by pp.py. Move it away, then run again.")
+        return 1
+
+    def items(folder: str) -> list[tuple[Path, dict, str]]:
+        res = []
+        for f in _scan(root / folder):
+            if f.resolve() == out_path.resolve():
+                continue
+            fm, body, err = read_item(f)
+            if not err and fm.get("id"):
+                res.append((f, fm, body))
+        return res
+
+    epics, stories = items(p["epics"]), items(p["stories"])
+    by_epic: dict[str, list] = {}
+    for s in stories:
+        by_epic.setdefault(str(s[1].get("epic") or ""), []).append(s)
+
+    def link(f: Path) -> str:
+        return os.path.relpath(f, out_path.parent).replace(os.sep, "/")
+
+    def tracker(fm: dict) -> str:
+        tid, url = fm.get("tracker_id"), fm.get("tracker_url")
+        if not tid:
+            return "—"
+        return f"[{tid}]({url})" if url else str(tid)
+
+    name = cfg["product"]["name"]
+    lines = [INDEX_HEADER, "", f"# Backlog: {name}", "",
+             f"Epics in priority order ({cfg.get('prioritization') or 'no framework set'}), "
+             "each with its user stories. Every story file holds its Given/When/Then acceptance criteria.", ""]
+    counts = {s: 0 for s in STATUSES}
+    for _, fm, _ in stories:
+        if fm.get("status") in counts:
+            counts[fm["status"]] += 1
+    lines += [f"**Epics:** {len(epics)} · **Stories:** {len(stories)} "
+              f"(draft {counts['draft']}, review {counts['review']}, approved {counts['approved']}) · "
+              f"**Synced:** {sum(1 for _, fm, _ in epics + stories if fm.get('tracker_id'))}", ""]
+    epics.sort(key=lambda e: (_prio_key(e[1].get("priority")), str(e[1]["id"])))
+    seen = set()
+    for f, fm, _ in epics:
+        eid = str(fm["id"])
+        seen.add(eid)
+        lines += [f"## [{eid}]({link(f)}) {_cell(fm.get('title'))}", "",
+                  f"Status: {fm.get('status') or '—'} · Horizon: {fm.get('horizon') or '—'} · "
+                  f"Priority: {_cell(fm.get('priority'))} · Tracker: {tracker(fm)}", ""]
+        sts = sorted(by_epic.get(eid, []), key=lambda s: str(s[1]["id"]))
+        if not sts:
+            lines += ["No stories yet. Run `/groundwork:stories " + eid + "`.", ""]
+            continue
+        lines += ["| Story | Title | Status | Estimate | AC | Tracker |", "|---|---|---|---|---|---|"]
+        for sf, sfm, sbody in sts:
+            ac = next((t for h, t in _sections(sbody) if _is_ac(h)), "")
+            lines.append(f"| [{sfm['id']}]({link(sf)}) | {_cell(sfm.get('title'))} | {_cell(sfm.get('status'))} | "
+                         f"{_cell(sfm.get('estimate'))} | {len(parse_ac(ac))} | {tracker(sfm)} |")
+        lines.append("")
+    orphans = [s for k, v in by_epic.items() if k not in seen for s in v]
+    if orphans:
+        lines += ["## Stories without a known epic", "", "| Story | Epic | Title | Status |", "|---|---|---|---|"]
+        for sf, sfm, _ in sorted(orphans, key=lambda s: str(s[1]["id"])):
+            lines.append(f"| [{sfm['id']}]({link(sf)}) | {_cell(sfm.get('epic'))} | {_cell(sfm.get('title'))} | "
+                         f"{_cell(sfm.get('status'))} |")
+        lines.append("")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text("\n".join(lines).rstrip() + "\n")
+    print(f"OK {p['backlog']}: {len(epics)} epic(s), {len(stories)} story(ies)")
+    return 0
+
+
+def history(root: Path) -> int:
+    """Start fresh → archive: move the current plan docs to paths.history/<date>/. Keeps workflow.yaml."""
+    import datetime
+    cfg, errors = load_config(root / CONFIG_REL)
+    if errors:
+        print("\n".join(errors))
+        return 1
+    p = cfg["paths"]
+    dest_root = root / p["history"] / datetime.date.today().isoformat()
+    n = 2
+    while dest_root.exists():
+        dest_root = root / p["history"] / f"{datetime.date.today().isoformat()}-{n}"
+        n += 1
+    moved = 0
+    for key in ("core_idea", "roadmap", "backlog", "epics", "stories"):
+        src = root / p[key]
+        if not src.exists():
+            continue
+        dest = dest_root / Path(p[key]).name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src), str(dest))
+        print(f"MOVED {p[key]} → {dest.relative_to(root).as_posix()}")
+        moved += 1
+    if not moved:
+        print("Nothing to move.")
+    return 0
+
+
+# --------------------------------------------------------------------------- #
 # Style check (heuristic; the style-check skill adds judgment on top)
 # --------------------------------------------------------------------------- #
 STYLE_DIR = PLUGIN_ROOT / "references" / "writing-styles"
-DOC_PATH_KEYS = ("research", "roadmap", "backlog", "stories")
+DOC_PATH_KEYS = ("core_idea", "roadmap", "epics", "stories")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 LIST_RE = re.compile(r"^\s*(?:([-*+])|(\d+)[.)])\s+")
 INLINE_CODE_RE = re.compile(r"`[^`]*`")
@@ -727,7 +867,7 @@ def _md_files(targets: list[Path]) -> list[Path]:
 def style_check(args: list[str]) -> int:
     as_json = "--json" in args
     protected = "--protected" in args
-    cfg_path = Path("product/workflow.yaml")
+    cfg_path = CONFIG_REL
     if "--config" in args:
         i = args.index("--config")
         cfg_path = Path(args[i + 1])
@@ -742,7 +882,7 @@ def style_check(args: list[str]) -> int:
                 print(f"  - {e}")
             return 2
     style = cfg.get("writing_style", "ste")
-    gpath = Path(cfg.get("glossary", "product/glossary.md"))
+    gpath = Path(cfg.get("glossary", GLOSSARY_DEFAULT))
     if not targets:
         paths = cfg.get("paths") or {}
         targets = [paths.get(k) for k in DOC_PATH_KEYS if paths.get(k)]
@@ -798,7 +938,7 @@ def _apply_edits(old: str, edits: list[dict]) -> str | None:
 def _hook_target(cfg: dict, root: Path, target: Path) -> bool:
     if target.suffix.lower() != ".md" or target.name.lower() == "readme.md":
         return False
-    gloss = (root / cfg.get("glossary", "product/glossary.md")).resolve()
+    gloss = (root / cfg.get("glossary", GLOSSARY_DEFAULT)).resolve()
     if target == gloss:
         return False
     for k in DOC_PATH_KEYS:
@@ -826,7 +966,7 @@ def hook_style_check(stdin: str) -> int:
         if not _hook_target(cfg, root, target):
             return 0
         style = cfg.get("writing_style", "ste")
-        glossary = load_glossary(root / cfg.get("glossary", "product/glossary.md"))
+        glossary = load_glossary(root / cfg.get("glossary", GLOSSARY_DEFAULT))
         if style == "none" and not glossary:
             return 0
 
@@ -902,6 +1042,10 @@ def main(argv: list[str]) -> int:
         return 0
     if cmd == "archive" and len(args) >= 2:
         return archive(Path(args[0]), args[1:])
+    if cmd == "backlog-index" and len(args) == 1:
+        return backlog_index(Path(args[0]))
+    if cmd == "history" and len(args) == 1:
+        return history(Path(args[0]))
     if cmd == "style-check":
         return style_check(args)
     print(__doc__)

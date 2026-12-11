@@ -1,14 +1,14 @@
 ---
 name: style-check
-description: Check product docs against the project's writing style (writing_style in product/workflow.yaml) and glossary. Report long sentences, passive voice, glossary conflicts, inconsistent terms and long paragraphs, then fix them only after the user says yes.
+description: Check product docs against the project's writing style (writing_style in docs/pm/workflow.yaml) and glossary. Report long sentences, passive voice, glossary conflicts, inconsistent terms and long paragraphs, then fix them only after the user says yes.
 argument-hint: "[file or folder]"
 disable-model-invocation: true
-allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py style-check *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan *)
+allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py style-check *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py backlog-index *)
 ---
 
 # Style check
 
-Arguments: `$ARGUMENTS`, a file or a folder. If there are no arguments, the script checks `paths.research`, `paths.roadmap`, `paths.backlog` and `paths.stories` from `product/workflow.yaml`.
+Arguments: `$ARGUMENTS`, a file or a folder. If there are no arguments, the script checks `paths.core_idea`, `paths.roadmap`, `paths.epics` and `paths.stories` from `docs/pm/workflow.yaml`. The generated `paths.backlog` index is not checked.
 
 Run every command from the project root.
 
@@ -42,7 +42,7 @@ The issue types are: long sentence, long paragraph, passive voice, glossary conf
 1. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py style-check <files> --protected` and keep the output.
 2. Edit only the prose that has an issue. Follow the active style file and the glossary. The plugin's style hook also checks each edit. If it stops an edit, the fix added a new issue: fix that text and edit again.
 3. Run the `--protected` command again. Each file must have the same hash as before. If a hash changed, undo your edits to that file and report it as "not fixed: protected text changed".
-4. If you changed files in `paths.backlog` or `paths.stories`, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan .` and confirm that no item has a new error.
+4. If you changed files in `paths.epics` or `paths.stories`, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan .` and confirm that no item has a new error. Then run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py backlog-index .`.
 5. Run the check from step 1 again.
 
 ## 5. Summary

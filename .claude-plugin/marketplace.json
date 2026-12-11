@@ -1,12 +1,12 @@
 {
-  "name": "product-planning-marketplace",
-  "description": "Marketplace for the product-planning plugin",
+  "name": "groundwork-marketplace",
+  "description": "Marketplace for the groundwork plugin",
   "owner": { "name": "tasarma" },
   "plugins": [
     {
-      "name": "product-planning",
+      "name": "groundwork",
       "source": "./",
-      "description": "Idea → roadmap → epics → stories → GitHub Issues / Jira, configured per project via product/workflow.yaml"
+      "description": "Idea → Core Idea → roadmap → epics → stories → GitHub Issues / Jira, configured per project via docs/pm/workflow.yaml"
     }
   ]
 }
