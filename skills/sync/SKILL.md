@@ -3,21 +3,21 @@ name: sync
 description: One-way sync of approved epics and user stories from product files to GitHub Issues or Jira, with a dry-run preview, idempotent create/update via tracker_id write-back, and epic linking. Use when the user wants to push the backlog to their tracker.
 argument-hint: "[--dry-run]"
 disable-model-invocation: true
-allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py validate *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py set-tracker *)
+allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py validate *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py set-tracker *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py backlog-index *)
 ---
 
 # Sync files → tracker (one-way)
 
 Arguments: `$ARGUMENTS`. **Dry-run mode** is on if the arguments contain `--dry-run`.
 
-This sync goes **one way only, from files to the tracker**. Never read tracker changes back into the files. The only file writes this skill makes are `tracker_id`/`tracker_url`, through `pp.py set-tracker`, and the optional archive in step 11.
+This sync goes **one way only, from files to the tracker**. Never read tracker changes back into the files. The only file writes this skill makes are `tracker_id`/`tracker_url`, through `pp.py set-tracker`, the regenerated backlog index (`pp.py backlog-index`), and the optional archive in step 11.
 
 Helper script: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py` (offline, deterministic). Run every command from the project root, always spelling out the full command.
 
 ## 1. Config
-Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py validate product/workflow.yaml`.
-- If it prints **INVALID** or the file isn't found, show the errors and stop. Suggest `/product-planning:init`.
-- If `tracker.type` is `none`, say "tracker.type is none, so there's nothing to sync" and stop.
+Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py validate docs/pm/workflow.yaml`.
+- If it prints **INVALID** or the file isn't found, show the errors and stop. Suggest `/product-planning:pm`.
+- If `tracker.type` is `none`, say "the saved destination is local only, so there's nothing to sync. To add GitHub or Jira, run `/product-planning:pm` → Update / modify → change where it syncs" and stop.
 
 ## 2. MCP server
 Look for the tracker tools in this session. If they're deferred, search for them with ToolSearch first.
@@ -30,7 +30,7 @@ If the tools are missing, print the matching command and explain it, then **stop
 
 ## 3–4. Build the plan
 Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan .` for the table and `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py plan . --json` for the payloads. The script:
-- reads the epics in `paths.backlog` and the stories in `paths.stories`
+- reads the epics in `paths.epics` and the stories in `paths.stories`
 - marks each item **create** (approved, no `tracker_id`), **update** (approved, has `tracker_id`), **skip** (not approved), or **error** (approved but invalid, with the reason)
 - already renders the issue title and body, the labels, and the Jira fields
 
@@ -49,6 +49,9 @@ Follow [github.md](github.md) or [jira.md](jira.md) for the exact tool calls. Pr
 - **Parent link**: replace `{{parent_ref}}` in the story body with the parent epic's reference (`#12` or `PLAN-7`) and link the issues as the reference file describes. If the epic was created earlier in this run, use its new id.
 - **Acceptance criteria**: already rendered into the payload (body or configured field). Keep them as they are.
 - If an item fails, record the error message and carry on with the rest. A story whose epic failed is also failed, with the reason "parent epic failed".
+
+## 9. Backlog index
+After a real run in which at least one item was created, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pp.py backlog-index .` so `docs/pm/backlog.md` shows the tracker links.
 
 ## 10. Summary
 End with one table showing **Created / Updated / Skipped / Failed**. List each item with its id and tracker link, and give a reason for every skipped or failed item. Remind the user that the sync is one-way, so changes made in the tracker will be overwritten next time.

@@ -1,7 +1,7 @@
 ---
 id: US-000                # <ids.story_prefix>-NNN, unique across stories (and archive)
 title: Short imperative title
-epic: EPIC-000            # id of the parent epic in paths.backlog
+epic: EPIC-000            # id of the parent epic in paths.epics
 status: draft             # draft | review | approved — only approved is synced
 priority: null            # value in the project's prioritization framework (e.g. RICE score, Must/Should, WSJF)
 estimate: null            # must be in estimation.scale (unless estimation.unit is none)

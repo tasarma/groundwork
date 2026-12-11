@@ -1,8 +1,8 @@
 {
   "name": "product-planning",
   "displayName": "Product Planning",
-  "version": "0.4.0",
-  "description": "Generic SDLC planning workflow: brainstorm/research, Now/Next/Later roadmap, prioritized epics, user stories with acceptance criteria, and one-way sync to GitHub Issues or Jira. Project specifics live in product/workflow.yaml.",
+  "version": "0.5.0",
+  "description": "Generic SDLC planning workflow: skeptical PM discovery with a Core Idea gate (adapted from superpowers brainstorming), Now/Next/Later roadmap, prioritized epics, user stories with acceptance criteria, and one-way sync to GitHub Issues or Jira. Project specifics live in docs/pm/workflow.yaml.",
   "author": { "name": "tasarma" },
   "license": "MIT",
   "keywords": ["sdlc", "product", "roadmap", "backlog", "user-stories", "jira", "github-issues"]

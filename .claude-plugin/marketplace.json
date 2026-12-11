@@ -6,7 +6,7 @@
     {
       "name": "product-planning",
       "source": "./",
-      "description": "Idea → roadmap → epics → stories → GitHub Issues / Jira, configured per project via product/workflow.yaml"
+      "description": "Idea → Core Idea → roadmap → epics → stories → GitHub Issues / Jira, configured per project via docs/pm/workflow.yaml"
     }
   ]
 }

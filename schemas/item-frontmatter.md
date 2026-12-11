@@ -1,15 +1,15 @@
 # Item frontmatter (single source of truth)
 
-Every epic file (in `paths.backlog`) and story file (in `paths.stories`) starts with YAML frontmatter.
+Every epic file (in `paths.epics`) and story file (in `paths.stories`) starts with YAML frontmatter.
 Templates, the `backlog`/`stories` skills and `sync` all use these fields. `scripts/pp.py plan` enforces them.
 
 ## Story
 
 | Field | Required | Values | Notes |
 |---|---|---|---|
-| `id` | yes | `<ids.story_prefix>-NNN` e.g. `US-001` | Unique across stories **and** `paths.archive` |
+| `id` | yes | `<ids.story_prefix>-NNN` e.g. `US-001` | Unique across stories, `paths.archive` **and** `paths.history` |
 | `title` | yes | string | Synced as `[US-001] <title>` |
-| `epic` | yes | an epic `id` | Must exist in `paths.backlog` |
+| `epic` | yes | an epic `id` | Must exist in `paths.epics` |
 | `status` | yes | `draft` \| `review` \| `approved` | Only `approved` is synced |
 | `priority` | no | framework-specific | RICE score, MoSCoW bucket, WSJF score, or value/effort label |
 | `estimate` | when approved* | a value from `estimation.scale` | *Not required if `estimation.unit: none` |
@@ -32,4 +32,6 @@ Scenarios are `### <name>` followed by `- **Given** …`, `- **When** …`, `- *
 
 ## File naming
 
-`<id>-<kebab-slug>.md`, e.g. `product/stories/US-001-reset-password.md`. `README.md` files are ignored.
+`<id>-<kebab-slug>.md`, e.g. `docs/pm/stories/US-001-reset-password.md`. `README.md` files are ignored.
+
+`paths.backlog` (`docs/pm/backlog.md`) is an index that `pp.py backlog-index` generates from these files. Never edit it by hand.

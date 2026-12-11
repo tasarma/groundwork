@@ -10,7 +10,7 @@ tracker_url: null         # written by /product-planning:sync — do not edit by
 
 ## Problem
 
-**Traces to:** F0 <!-- brief feature ids from <paths.research>/brief.md -->
+**Traces to:** F0 <!-- feature ids from the Core Idea (paths.core_idea) -->
 
 <!-- Who has the problem (persona), what it costs them today. -->
 

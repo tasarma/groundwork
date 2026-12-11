@@ -13,7 +13,7 @@ The first story of an epic is the thinnest end-to-end path that a user can use. 
 5. **User role.** One story for each persona, when the permissions or flows are different.
 6. **Data or input variants.** Example: CSV first, then XLSX. Only when the scope includes both.
 7. **Simple, then full.** Example: a manual trigger first, then a schedule. Only when the scope includes both.
-8. **Non-functional requirements.** Performance or scale work gets its own story, only when the brief or the epic states the requirement.
+8. **Non-functional requirements.** Performance or scale work gets its own story, only when the Core Idea or the epic states the requirement.
 
 ## Do not split by
 - technical layer: "database", "API", "UI"
@@ -41,7 +41,7 @@ Then write the reason in the story's Notes: `Kept as one story because …`.
 - **Gap:** an In-scope item of the epic has no story. Add a story.
 - **Orphan:** a story maps to no In-scope item. Remove it, or ask the user. Never keep it silently.
 - **Overlap:** two stories have the same Given and When. Merge them, or move the shared criteria into one story.
-- **Out of scope:** never add a feature, a "nice-to-have" or extra polish that the epic and the brief do not include.
+- **Out of scope:** never add a feature, a "nice-to-have" or extra polish that the epic and the Core Idea do not include.
 
 ## Trade-offs
 - **Small stories against overhead:** small is the default, but every story must be usable alone. The "keep it as one story" rule stops artificial pieces.

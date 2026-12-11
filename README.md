@@ -1,22 +1,32 @@
 # product-planning
 
-A Claude Code plugin that takes a product idea through a planning workflow you can reuse in any project:
+A Claude Code plugin that acts as a skeptical project manager. It takes a product idea through a planning workflow you can reuse in any project:
 
 ```
-brainstorm/research → Now/Next/Later roadmap → prioritized epics → user stories (Given/When/Then) → GitHub Issues / Jira
+existing docs? → skeptical discovery → Core Idea (hard gate) → save / sync choice → Now/Next/Later roadmap → epics → user stories (Given/When/Then) → GitHub Issues / Jira
 ```
 
-The skills are generic. Everything specific to a project (product, personas, constraints, prioritization framework, file paths, tracker) lives in that project's **`product/workflow.yaml`**.
+Start every session with **`/product-planning:pm`**. The discovery part is adapted from the [superpowers](https://github.com/obra/superpowers) `brainstorming` skill (MIT, Jesse Vincent): one question at a time, play back as you go, lay out the approaches, a builder check, and a hard gate before anything gets planned.
 
-| Skill | Status | What it does |
-|---|---|---|
-| `/product-planning:init` | ✅ | Interviews you, writes `product/workflow.yaml`, and validates it |
-| `/product-planning:brainstorm` | ✅ | Interviews you, researches feasibility, pushes back, and writes a product brief → `paths.research/brief.md` |
-| `/product-planning:roadmap` | 🚧 stub | Now/Next/Later roadmap → `paths.roadmap` |
-| `/product-planning:backlog` | 🚧 stub | One file per epic → `paths.backlog` |
-| `/product-planning:stories` | ✅ | Vertical-slice stories (about one PR each) with acceptance criteria and a coverage table → `paths.stories` |
-| `/product-planning:sync` | ✅ | One-way sync of **approved** epics and stories → tracker |
-| `/product-planning:style-check` | ✅ | Checks docs against the writing style and glossary, and fixes them after you say yes |
+The skills are generic. Everything specific to a project (product, personas, constraints, prioritization framework, file paths, tracker) lives in that project's **`docs/pm/workflow.yaml`**, which `/pm` writes for you.
+
+| Skill | What it does |
+|---|---|
+| `/product-planning:pm` | **Entry point.** Checks for existing docs (offers update / modify, continue / iterate, or start fresh), interviews you, pushes back, locks the Core Idea after your explicit approval, asks where to save and sync, writes `docs/pm/workflow.yaml` and `docs/pm/core-idea.md` |
+| `/product-planning:roadmap` | Places every Core Idea feature in Now / Next / Later / Not doing, with a rationale for each horizon → `docs/pm/roadmap.md` |
+| `/product-planning:backlog` | One file per epic for the Now and Next items, scored with your framework → `docs/pm/epics/`, plus the generated index `docs/pm/backlog.md` |
+| `/product-planning:stories` | Vertical-slice stories (about one PR each) with Given/When/Then acceptance criteria and a coverage table → `docs/pm/stories/` |
+| `/product-planning:sync` | One-way sync of **approved** epics and stories to GitHub Issues or Jira |
+| `/product-planning:style-check` | Checks docs against the writing style and glossary, and fixes them after you say yes |
+
+## The PM session (`/product-planning:pm`)
+0. **Existing docs, always first.** If `docs/pm/` has docs, you get a summary of their state and three choices:
+   1. **Update / modify**: a few targeted changes (one story's acceptance criteria, an estimate, a title, moving a feature between horizons). No interview. You see the change before it's written, ids and `tracker_id` stay as they are, and the backlog index is regenerated. A changed approved item goes back to `review` only after your yes. Shortcut: `/product-planning:pm update <what to change>`.
+   2. **Continue / iterate**: bigger changes through the stages (refine the Core Idea, which goes back through the gate; reprioritize; add epics or stories; re-sync).
+   3. **Start fresh**: you choose to **archive** (moved to `docs/pm/history/<date>/`, ids stay reserved) or **overwrite**.
+1. **Skeptical discovery.** One question at a time. It challenges vague requirements, flags feasibility risks and external dependencies, pushes back on scope creep, and recommends rejecting or pausing an idea with no clear core value, offering a narrower MVP when it can. It pushes back once, with evidence. Then you decide, and the decision log records it.
+2. **Core Idea lock (hard gate).** It lays out 2–3 MVP approaches, drafts the Core Idea (problem, target user, core value, feasibility verdict, MVP features `F1…`, non-goals), has a fresh subagent check it as a builder would, and waits for your **explicit approval**. Nothing is written before that.
+3. **Where to save and sync.** 1 Local only (`docs/pm/`), 2 Local + GitHub, 3 Local + Jira. The choice is saved as `tracker.type`. Then it writes the config and the Core Idea and hands off to `/roadmap`.
 
 ## Requirements
 - Claude Code with plugin support
@@ -41,23 +51,40 @@ For local development, run `claude --plugin-dir /path/to/this/repo`, or `/plugin
 Then reinstall or update the plugin from `/plugin`. Installed copies are pinned to the `version` in `.claude-plugin/plugin.json`, so **bump `version` whenever you publish changes**.
 
 ## Start a new project
-1. Open Claude Code in the project and run `/product-planning:init`. It asks about the product, personas, constraints, prioritization, estimation and tracker, then writes and validates `product/workflow.yaml`. An annotated example of every field is in [`workflow.example.yaml`](workflow.example.yaml). The schema is [`schemas/workflow.schema.json`](schemas/workflow.schema.json).
-2. Set up the tracker's MCP server with the command `init` prints.
-3. Work through the stages in order (see below).
+1. Open Claude Code in the project and run `/product-planning:pm`. After you approve the Core Idea and pick a destination, it writes and validates `docs/pm/workflow.yaml`. An annotated example of every field is in [`workflow.example.yaml`](workflow.example.yaml). The schema is [`schemas/workflow.schema.json`](schemas/workflow.schema.json).
+2. For GitHub or Jira, set up the tracker's MCP server with the command `/pm` prints.
+3. Work through the stages in order (see below). Each stage hands off to the next one.
 4. Run `/product-planning:sync --dry-run` to preview, then `/product-planning:sync` to push.
 
 You can validate the config at any time with:
-`python3 <plugin>/scripts/pp.py validate product/workflow.yaml`
+`python3 <plugin>/scripts/pp.py validate docs/pm/workflow.yaml`
+
+> **Breaking change in 0.5.0.** The config moved from `product/workflow.yaml` (`schema_version: 1`) to `docs/pm/workflow.yaml` (`schema_version: 2`), and `/init` and `/brainstorm` were replaced by `/pm`. The old `product/` layout isn't read.
+
+## Files in `docs/pm/`
+```
+docs/pm/
+  workflow.yaml        config (no secrets), written by /pm
+  core-idea.md         approved Core Idea: problem, user, value, feasibility, MVP features F1…, non-goals
+  roadmap.md           Now / Next / Later / Not doing, with a rationale for each horizon
+  backlog.md           GENERATED index: epics in priority order, each with its stories (status, estimate, AC count, tracker link)
+  epics/EPIC-NNN-*.md  one file per epic (source of truth)
+  stories/US-NNN-*.md  one file per story, with Given/When/Then (source of truth)
+  glossary.md          optional
+  history/<date>/      earlier plans, from "start fresh → archive" (committed)
+  archive/             synced stories, if you accept after sync (gitignored)
+```
+`backlog.md` is rebuilt by `python3 <plugin>/scripts/pp.py backlog-index .` after each change. Don't edit it by hand: the epic and story files are what sync reads, one story at a time.
 
 ## How the stages connect
 
 ```
 workflow.yaml ──┬─────────────┬──────────────┬──────────────┬─────────────┐
                 ▼             ▼              ▼              ▼             ▼
-           brainstorm ──▶ roadmap ──▶     backlog   ──▶   stories  ──▶   sync
-        brief.md        paths.roadmap  paths.backlog   paths.stories  tracker.*
-        (F1, F2, …)     (Now/Next/     (EPIC-NNN-*.md) (US-NNN-*.md)  GitHub/Jira
-                         Later)                                       one-way
+               pm    ──▶   roadmap ──▶     backlog   ──▶   stories  ──▶   sync
+         core-idea.md    roadmap.md     epics/*.md     stories/*.md   tracker.*
+         (F1, F2, …)     (Now/Next/     + backlog.md   + backlog.md   GitHub/Jira
+                          Later)          (index)        (index)      one-way
 ```
 
 - Each stage reads the previous stage's output from the configured `paths`, and stops and asks you when an input is missing.
@@ -73,16 +100,16 @@ workflow.yaml ──┬─────────────┬─────
   tracker_url: null    # written by sync
   ```
 - **Only `status: approved` items are synced.** Moving an item from draft to review to approved is your review gate.
-- Templates are in [`templates/`](templates/). To use your own, set `templates.brief`, `templates.epic`, `templates.story` or `templates.roadmap` in `workflow.yaml`.
-- **Traceability you can check by reading.** The brief gives each feature a stable id (`F1`, `F2`, …). The roadmap places each id in Now, Next, Later or Not doing. Each epic has a `Traces to: F#` line, and each story has a `Traces to: EPIC-NNN → F#` line. Each epic's `## Stories` section is a coverage table: one row for each In-scope item, with its story ids. An empty cell is a gap.
+- Templates are in [`templates/`](templates/). To use your own, set `templates.core_idea`, `templates.epic`, `templates.story` or `templates.roadmap` in `workflow.yaml`.
+- **Traceability you can check by reading.** The Core Idea gives each feature a stable id (`F1`, `F2`, …). The roadmap places each id in Now, Next, Later or Not doing. Each epic has a `Traces to: F#` line, and each story has a `Traces to: EPIC-NNN → F#` line. Each epic's `## Stories` section is a coverage table: one row for each In-scope item, with its story ids. An empty cell is a gap.
 - **Stories are vertical slices** of about one PR each. The splitting rules and the "too big" rule are in [`skills/stories/splitting.md`](skills/stories/splitting.md).
 
 ## Writing style
-All prose that the doc skills write follows one writing style. Each project selects it in `product/workflow.yaml`:
+All prose that the doc skills write follows one writing style. Each project selects it in `docs/pm/workflow.yaml`:
 
 ```yaml
 writing_style: ste              # ste | plain-english | none (default: ste)
-glossary: product/glossary.md   # optional
+glossary: docs/pm/glossary.md   # optional
 ```
 
 | Style | What it means |
@@ -96,7 +123,7 @@ glossary: product/glossary.md   # optional
 - **Sync doesn't restyle.** `/sync` sends the text exactly as it is in the files.
 
 ### Glossary
-`init` can create `product/glossary.md` from [`templates/glossary.md`](templates/glossary.md). Add one row per term:
+`/pm` can create `docs/pm/glossary.md` from [`templates/glossary.md`](templates/glossary.md). Add one row per term:
 
 ```markdown
 | Term | Definition | Do not use |
@@ -108,8 +135,8 @@ Skills write each term exactly as shown. `/style-check` reports every word from 
 
 ### Check and fix docs
 ```
-/product-planning:style-check                      # paths.research, roadmap, backlog, stories
-/product-planning:style-check product/stories/US-003-share-link.md
+/product-planning:style-check                      # core idea, roadmap, epics, stories
+/product-planning:style-check docs/pm/stories/US-003-share-link.md
 ```
 The report gives one table per file: long sentences (with line and word count), long paragraphs, passive voice, glossary conflicts, and inconsistent terms. Then it asks whether to fix them, and edits only after you reply **yes**. It confirms that code blocks, frontmatter and quoted text did not change, and shows a summary of the changes.
 
@@ -119,7 +146,7 @@ The measurable checks also run without Claude, for example in CI:
 ### Automatic check before each write
 The plugin ships a `PreToolUse` hook ([`hooks/hooks.json`](hooks/hooks.json)). It runs before Claude writes or edits a file. If the new text breaks the style, the hook stops the write and gives Claude the list of issues. Claude then rewrites the text and tries again, so the bad text never gets to the file.
 
-- **Which files.** Only `.md` files in `paths.research`, `paths.roadmap`, `paths.backlog` and `paths.stories`. It skips the glossary, `README.md` files, and projects that have no valid `product/workflow.yaml`.
+- **Which files.** Only `.md` files in `paths.core_idea`, `paths.roadmap`, `paths.epics` and `paths.stories`. It skips the generated `backlog.md`, the glossary, `README.md` files, and projects that have no valid `product/workflow.yaml`.
 - **What blocks a write.** Long sentences, long paragraphs, and words from the glossary's "Do not use" column. Passive voice and inconsistent terms are judgment checks, so they stay with `/style-check`.
 - **Only new issues.** When Claude changes a file that already has issues, the hook blocks only the issues that the change adds. Small edits to older docs still work.
 - **Fails open.** If the hook can't run, for example because PyYAML is missing, the write goes through.
@@ -140,7 +167,7 @@ The plugin ships an output style for chat replies. Claude Code lists it as `prod
 - **Idempotent.** After creating an issue it writes `tracker_id` and `tracker_url` into the file. Next time the item is **updated**, not duplicated.
 - **Epic links.** GitHub uses a sub-issue, with a fallback of an `epic:<ID>` label plus a "Parent epic: #N" line. Jira uses `parent` or the Epic Link field.
 - **Acceptance criteria.** On GitHub they go into the issue body as a Given/When/Then checklist. On Jira they go into the description or the configured custom field.
-- **Archive (optional).** After a successful real sync it offers to move the synced story files to `paths.archive` (default `product/archive/`) and add that folder to `.gitignore`. Archived files stay only on your machine. `plan` still reads the archive so an archived id is never re-created.
+- **Archive (optional).** After a successful real sync it offers to move the synced story files to `paths.archive` (default `docs/pm/archive/`) and add that folder to `.gitignore`. Archived files stay only on your machine. `plan` still reads the archive so an archived id is never re-created.
 - Ends with a summary of what was created, updated, skipped and failed, with reasons.
 
 > **One-way only: files → tracker.** Sync never pulls tracker changes back. Edits made in GitHub or Jira to the title, body or synced fields are **overwritten** on the next sync. Status, assignee and sprint are never touched. Keep the files as the source of truth.
@@ -162,14 +189,18 @@ No secrets go into `workflow.yaml`, and the validator rejects anything that look
 ```
 .claude-plugin/plugin.json        plugin manifest
 .claude-plugin/marketplace.json   marketplace (this repo is both)
-skills/<name>/SKILL.md            init, brainstorm, roadmap, backlog, stories, sync, style-check
+skills/<name>/SKILL.md            pm, roadmap, backlog, stories, sync, style-check
+skills/pm/                        config-questions.md, builder-check-prompt.md (adapted from superpowers)
 skills/sync/{github,jira}.md      tracker-specific reference, loaded on demand
 hooks/hooks.json                  PreToolUse hook: style-check product docs before each write
-scripts/pp.py                     offline helper: validate | plan | set-tracker | archive | style-check | hook-style-check
+scripts/pp.py                     offline helper: validate | plan | set-tracker | archive | backlog-index | history | style-check | hook-style-check
 references/writing-styles/        ste.md, plain-english.md (the style rules)
 references/apply-writing-style.md shared procedure that every doc skill follows
 output-styles/ste.md              optional output style for chat replies
 schemas/                          workflow.schema.json, item-frontmatter.md
-templates/                        brief.md, roadmap.md, epic.md, user-story.md, glossary.md
+templates/                        core-idea.md, roadmap.md, epic.md, user-story.md, glossary.md
 workflow.example.yaml             annotated config example
 ```
+
+## Credits
+`skills/pm/SKILL.md` and `skills/pm/builder-check-prompt.md` are adapted from the `brainstorming` skill in [obra/superpowers](https://github.com/obra/superpowers), MIT License, Copyright (c) 2025 Jesse Vincent.
